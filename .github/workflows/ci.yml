@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Placeholder values only. Tests and the build never call these services.
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+  SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+  NEXTAUTH_SECRET: ci-placeholder
+  NEXTAUTH_URL: http://localhost:3000
+  RESEND_API_KEY: re_ci_placeholder
+  STRIPE_SECRET_KEY: sk_test_ci_placeholder
+
+jobs:
+  verify:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Unit and component tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      # Known lint errors are still open, so this step reports without blocking.
+      - name: Lint (report only)
+        run: npm run lint
+        continue-on-error: true
